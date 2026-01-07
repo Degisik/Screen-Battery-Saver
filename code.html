@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Screen Battery Saver</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#0067C0",
+                        "background-light": "#F3F3F3",
+                        "background-dark": "#202020",
+                        "surface-light": "#FFFFFF",
+                        "surface-dark": "#2C2C2C",
+                        "border-light": "#E5E5E5",
+                        "border-dark": "#3E3E3E",
+                        "text-primary-light": "#1A1A1A",
+                        "text-primary-dark": "#FFFFFF",
+                        "text-secondary-light": "#5F5F5F",
+                        "text-secondary-dark": "#A0A0A0",
+                    },
+                    fontFamily: {
+                        display: ["Segoe UI Variable", "Segoe UI", "sans-serif"],
+                    },
+                    borderRadius: {
+                        DEFAULT: "0.5rem",
+                        'lg': "0.75rem",
+                        'xl': "1rem",
+                    },
+                    boxShadow: {
+                        'win': '0 4px 12px rgba(0, 0, 0, 0.08)',
+                    }
+                },
+            },
+        };
+    </script>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap"
+        rel="stylesheet" />
+    <style>
+        body {
+            font-family: 'Segoe UI Variable', 'Inter', sans-serif;
+        }
+
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 5px;
+            border: 2px solid transparent;
+            background-clip: content-box;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+            background-clip: content-box;
+        }
+
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #0067C0;
+        }
+
+        .toggle-checkbox:checked+.toggle-label {
+            background-color: #0067C0;
+        }
+
+        .slider-thumb::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #0067C0;
+            cursor: pointer;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .dark .slider-thumb::-webkit-slider-thumb {
+            border: 2px solid #2C2C2C;
+        }
+
+        .dark .toggle-checkbox:checked {
+            border-color: #0067C0;
+        }
+
+        body {
+            user-select: none;
+        }
+
+        /* Icon sizing */
+        #app-icon {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+        }
+
+        /* Preload - Hide content until loaded to prevent Flash of Unstyled Content */
+        body {
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+        }
+    </style>
+</head>
+
+<body
+    class="bg-background-light dark:bg-background-dark text-text-primary-light dark:text-text-primary-dark transition-colors duration-200 min-h-screen flex flex-col items-center py-8 px-4">
+    <main class="w-full max-w-4xl space-y-6 pb-20">
+        <!-- Added padding bottom for fixed/floating save button if needed -->
+        <header class="flex items-center justify-between mb-8 px-2">
+            <div class="flex items-center space-x-4">
+                <div id="icon-container" class="flex items-center justify-center">
+                    <!-- Icon will be injected here or src set -->
+                    <img id="app-icon" src="" alt="SBS" style="display:none;" />
+                    <!-- Fallback placeholder if no icon -->
+                    <div id="app-icon-placeholder"
+                        class="w-12 h-12 bg-gradient-to-br from-primary to-blue-400 rounded-xl flex items-center justify-center shadow-lg text-white font-bold text-xl">
+                        SBS
+                    </div>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-semibold tracking-tight" id="lbl-title">Screen Battery Saver</h1>
+                    <p class="text-sm text-text-secondary-light dark:text-text-secondary-dark" id="lbl-subtitle">System
+                        settings</p>
+                </div>
+            </div>
+            <button class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+                onclick="toggleTheme()">
+                <span class="material-icons-round text-xl dark:hidden">dark_mode</span>
+                <span class="material-icons-round text-xl hidden dark:block text-yellow-300">light_mode</span>
+            </button>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- AC Section -->
+            <section
+                class="bg-surface-light dark:bg-surface-dark rounded-xl shadow-win border border-border-light dark:border-border-dark p-6 transition-colors duration-200">
+                <div class="flex items-center space-x-3 mb-6">
+                    <div class="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg text-primary">
+                        <span class="material-icons-round">power</span>
+                    </div>
+                    <h2 class="text-lg font-semibold" id="lbl-ac-title">Plugged In</h2>
+                </div>
+                <div class="space-y-6">
+                    <div>
+                        <label
+                            class="block text-sm font-medium mb-2 text-text-secondary-light dark:text-text-secondary-dark"
+                            id="lbl-ac-res">Resolution</label>
+                        <select id="ac-res"
+                            class="w-full bg-background-light dark:bg-black/20 border border-border-light dark:border-border-dark rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-shadow text-sm"></select>
+                    </div>
+                    <div>
+                        <label
+                            class="block text-sm font-medium mb-2 text-text-secondary-light dark:text-text-secondary-dark"
+                            id="lbl-ac-hz">Refresh Rate</label>
+                        <select id="ac-hz"
+                            class="w-full bg-background-light dark:bg-black/20 border border-border-light dark:border-border-dark rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-shadow text-sm"></select>
+                    </div>
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <label
+                                class="block text-sm font-medium text-text-secondary-light dark:text-text-secondary-dark"
+                                id="lbl-ac-bright">Brightness</label>
+                            <span class="text-sm font-semibold" id="ac-bright-val">100%</span>
+                        </div>
+                        <input id="ac-bright" oninput="updateVal('ac-bright', 'ac-bright-val')"
+                            class="slider-thumb w-full h-1 bg-gray-200 dark:bg-gray-600 rounded-lg appearance-none cursor-pointer brightness-control"
+                            max="100" min="0" type="range" />
+                    </div>
+                </div>
+            </section>
+
+            <!-- Battery Section -->
+            <section
+                class="bg-surface-light dark:bg-surface-dark rounded-xl shadow-win border border-border-light dark:border-border-dark p-6 transition-colors duration-200">
+                <div class="flex items-center space-x-3 mb-6">
+                    <div class="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg text-green-600 dark:text-green-400">
+                        <span class="material-icons-round">battery_std</span>
+                    </div>
+                    <h2 class="text-lg font-semibold" id="lbl-bat-title">On Battery</h2>
+                </div>
+                <div class="space-y-6">
+                    <div>
+                        <label
+                            class="block text-sm font-medium mb-2 text-text-secondary-light dark:text-text-secondary-dark"
+                            id="lbl-bat-res">Resolution</label>
+                        <select id="bat-res"
+                            class="w-full bg-background-light dark:bg-black/20 border border-border-light dark:border-border-dark rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-shadow text-sm"></select>
+                    </div>
+                    <div>
+                        <label
+                            class="block text-sm font-medium mb-2 text-text-secondary-light dark:text-text-secondary-dark"
+                            id="lbl-bat-hz">Refresh Rate</label>
+                        <select id="bat-hz"
+                            class="w-full bg-background-light dark:bg-black/20 border border-border-light dark:border-border-dark rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-shadow text-sm"></select>
+                    </div>
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <label
+                                class="block text-sm font-medium text-text-secondary-light dark:text-text-secondary-dark"
+                                id="lbl-bat-bright">Brightness</label>
+                            <span class="text-sm font-semibold" id="bat-bright-val">40%</span>
+                        </div>
+                        <input id="bat-bright" oninput="updateVal('bat-bright', 'bat-bright-val')"
+                            class="slider-thumb w-full h-1 bg-gray-200 dark:bg-gray-600 rounded-lg appearance-none cursor-pointer brightness-control"
+                            max="100" min="0" type="range" />
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- General Settings -->
+        <section
+            class="bg-surface-light dark:bg-surface-dark rounded-xl shadow-win border border-border-light dark:border-border-dark overflow-hidden transition-colors duration-200">
+            <div class="p-6 border-b border-border-light dark:border-border-dark">
+                <h2 class="text-lg font-semibold flex items-center gap-2">
+                    <span
+                        class="material-icons-round text-text-secondary-light dark:text-text-secondary-dark">settings</span>
+                    <span id="lbl-general">General Settings</span>
+                </h2>
+            </div>
+            <div class="divide-y divide-border-light dark:divide-border-dark">
+                <!-- Startup -->
+                <div
+                    class="p-4 px-6 flex items-center justify-between hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+                    <div class="flex flex-col">
+                        <span class="text-sm font-medium" id="lbl-startup">Launch on system startup</span>
+                        <span class="text-xs text-text-secondary-light dark:text-text-secondary-dark"
+                            id="desc-startup">Start SBS automatically when you sign in to Windows</span>
+                    </div>
+                    <div
+                        class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                        <input
+                            class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer border-gray-300 dark:border-gray-500"
+                            id="startup-toggle" type="checkbox" />
+                        <label
+                            class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 dark:bg-gray-600 cursor-pointer"
+                            for="startup-toggle"></label>
+                    </div>
+                </div>
+                <!-- Notifications -->
+                <div
+                    class="p-4 px-6 flex items-center justify-between hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+                    <div class="flex flex-col">
+                        <span class="text-sm font-medium" id="lbl-notify">Show notifications</span>
+                        <span class="text-xs text-text-secondary-light dark:text-text-secondary-dark"
+                            id="desc-notify">Notify when resolution or refresh rate changes</span>
+                    </div>
+                    <div
+                        class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                        <input
+                            class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer border-gray-300 dark:border-gray-500"
+                            id="notify-toggle" type="checkbox" />
+                        <label
+                            class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 dark:bg-gray-600 cursor-pointer"
+                            for="notify-toggle"></label>
+                    </div>
+                </div>
+                <!-- Enable Brightness -->
+                <div
+                    class="p-4 px-6 flex items-center justify-between hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+                    <div class="flex flex-col">
+                        <span class="text-sm font-medium" id="lbl-enable-bright">Enable Brightness Control</span>
+                        <span class="text-xs text-text-secondary-light dark:text-text-secondary-dark"
+                            id="desc-enable-bright">Allow application to change screen brightness</span>
+                    </div>
+                    <div
+                        class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                        <input
+                            class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer border-gray-300 dark:border-gray-500"
+                            id="enable-bright-toggle" type="checkbox" onchange="toggleBrightnessControls()" />
+                        <label
+                            class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 dark:bg-gray-600 cursor-pointer"
+                            for="enable-bright-toggle"></label>
+                    </div>
+                </div>
+                <!-- Minimize to Tray (NEW) -->
+                <div
+                    class="p-4 px-6 flex items-center justify-between hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+                    <div class="flex flex-col">
+                        <span class="text-sm font-medium" id="lbl-minimize">Minimize to tray on close</span>
+                        <span class="text-xs text-text-secondary-light dark:text-text-secondary-dark"
+                            id="desc-minimize">Keep application running in background when window is closed</span>
+                    </div>
+                    <div
+                        class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                        <input
+                            class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer border-gray-300 dark:border-gray-500"
+                            id="minimize-toggle" type="checkbox" />
+                        <label
+                            class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 dark:bg-gray-600 cursor-pointer"
+                            for="minimize-toggle"></label>
+                    </div>
+                </div>
+                <!-- Language -->
+                <div
+                    class="p-4 px-6 flex items-center justify-between hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+                    <div class="flex flex-col">
+                        <span class="text-sm font-medium" id="lbl-lang">Language</span>
+                        <span class="text-xs text-text-secondary-light dark:text-text-secondary-dark"
+                            id="desc-lang">Select application language</span>
+                    </div>
+                    <div class="w-40">
+                        <select id="lang-select" onchange="updateLanguage()"
+                            class="w-full bg-background-light dark:bg-black/20 border border-border-light dark:border-border-dark rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-shadow text-sm text-left px-2">
+                            <option value="en">English (US)</option>
+                            <option value="tr">Türkçe</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Save Button -->
+        <div class="flex justify-center mt-6">
+            <button onclick="saveConfig()"
+                class="bg-primary hover:bg-blue-600 text-white font-semibold py-3 px-8 rounded-xl shadow-lg transition-transform transform active:scale-95 flex items-center space-x-2">
+                <span class="material-icons-round">save</span>
+                <span id="lbl-save">Save Settings</span>
+            </button>
+        </div>
+
+        <footer
+            class="flex justify-between items-center pt-4 text-xs text-text-secondary-light dark:text-text-secondary-dark">
+            <p>Version 2.2.0</p>
+        </footer>
+    </main>
+
+    <script>
+        // --- Logic ---
+        const translations = {
+            en: {
+                "lbl-title": "Screen Battery Saver",
+                "lbl-subtitle": "System settings",
+                "lbl-ac-title": "Plugged In",
+                "lbl-ac-res": "Resolution",
+                "lbl-ac-hz": "Refresh Rate",
+                "lbl-ac-bright": "Brightness",
+                "lbl-bat-title": "On Battery",
+                "lbl-bat-res": "Resolution",
+                "lbl-bat-hz": "Refresh Rate",
+                "lbl-bat-bright": "Brightness",
+                "lbl-general": "General Settings",
+                "lbl-startup": "Launch on system startup",
+                "desc-startup": "Start SBS automatically when you sign in to Windows",
+                "lbl-notify": "Show notifications",
+                "desc-notify": "Notify when resolution or refresh rate changes",
+                "lbl-enable-bright": "Enable Brightness Control",
+                "desc-enable-bright": "Allow application to change screen brightness",
+                "lbl-minimize": "Minimize to tray on close",
+                "desc-minimize": "Keep application running in background when window is closed",
+                "lbl-lang": "Language",
+                "desc-lang": "Select application language",
+                "lbl-save": "Save Settings"
+            },
+            tr: {
+                "lbl-title": "Screen Battery Saver",
+                "lbl-subtitle": "Sistem ayarları",
+                "lbl-ac-title": "Şarjda",
+                "lbl-ac-res": "Çözünürlük",
+                "lbl-ac-hz": "Yenileme Hızı",
+                "lbl-ac-bright": "Parlaklık",
+                "lbl-bat-title": "Pilde",
+                "lbl-bat-res": "Çözünürlük",
+                "lbl-bat-hz": "Yenileme Hızı",
+                "lbl-bat-bright": "Parlaklık",
+                "lbl-general": "Genel Ayarlar",
+                "lbl-startup": "Başlangıçta çalıştır",
+                "desc-startup": "Windows açıldığında otomatik olarak başlat",
+                "lbl-notify": "Bildirimleri göster",
+                "desc-notify": "Çözünürlük veya yenileme hızı değiştiğinde bildir",
+                "lbl-enable-bright": "Parlaklık Kontrolünü Etkinleştir",
+                "desc-enable-bright": "Uygulamanın ekran parlaklığını değiştirmesine izin ver",
+                "lbl-minimize": "Kapatınca sistem tepsisine küçült",
+                "desc-minimize": "Pencere kapatıldığında uygulama arka planda çalışmaya devam eder",
+                "lbl-lang": "Dil",
+                "desc-lang": "Uygulama dilini seçin",
+                "lbl-save": "Ayarları Kaydet"
+            }
+        };
+
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+        }
+
+        function updateVal(id, labelId) {
+            document.getElementById(labelId).innerText = document.getElementById(id).value + "%";
+        }
+
+        function updateLanguage() {
+            const lang = document.getElementById('lang-select').value;
+            const t = translations[lang]; // Fallback?
+            const currentT = t || translations['en'];
+            for (const key in currentT) {
+                const el = document.getElementById(key);
+                if (el) el.innerText = currentT[key];
+            }
+        }
+
+        window.addEventListener('pywebviewready', async function () {
+            const data = await pywebview.api.get_init_data();
+
+            window.modes = data.modes;
+            window.config = data.config;
+            window.iconData = data.icon_data; // Base64 icon
+
+            // Set Icon
+            if (window.iconData) {
+                const img = document.getElementById('app-icon');
+                img.src = "data:image/png;base64," + window.iconData;
+                img.style.display = "block";
+                document.getElementById('app-icon-placeholder').style.display = "none";
+            }
+
+            // Setup Language
+            document.getElementById('lang-select').value = window.config.lang || 'en';
+            updateLanguage();
+
+            // Populate Dropdowns
+            populateResDropdowns();
+
+            // Load Values
+            restoreValues('ac', window.config.ac_settings);
+            restoreValues('bat', window.config.bat_settings);
+
+            document.getElementById('startup-toggle').checked = window.config.startup;
+            document.getElementById('notify-toggle').checked = window.config.notify;
+            document.getElementById('enable-bright-toggle').checked = window.config.enable_brightness !== false; // default true
+
+            // New toggle
+            document.getElementById('minimize-toggle').checked = window.config.minimize_on_close || false;
+
+            toggleBrightnessControls();
+
+            // FADE IN NOW that everything is ready
+            setTimeout(() => {
+                document.body.style.opacity = '1';
+            }, 50);
+        });
+
+        function populateResDropdowns() {
+            const uniqueRes = [];
+            const seen = new Set();
+            window.modes.forEach(m => {
+                const s = `${m[0]} x ${m[1]}`;
+                if (!seen.has(s)) {
+                    seen.add(s);
+                    uniqueRes.push(s);
+                }
+            });
+
+            ['ac-res', 'bat-res'].forEach(id => {
+                const el = document.getElementById(id);
+                el.innerHTML = "";
+                uniqueRes.forEach(r => {
+                    const opt = document.createElement('option');
+                    opt.value = r;
+                    opt.innerText = r;
+                    el.appendChild(opt);
+                });
+                el.addEventListener('change', () => updateHzList(id));
+            });
+        }
+
+        function updateHzList(resId) {
+            const type = resId.startsWith('ac') ? 'ac' : 'bat';
+            const resVal = document.getElementById(resId).value;
+            if (!resVal) return;
+            const [w, h] = resVal.split(' x ').map(Number);
+
+            const validHz = window.modes.filter(m => m[0] === w && m[1] === h).map(m => m[2]);
+            const uniqueHz = [...new Set(validHz)].sort((a, b) => b - a);
+
+            const hzEl = document.getElementById(type + '-hz');
+            hzEl.innerHTML = "";
+            uniqueHz.forEach(hz => {
+                const opt = document.createElement('option');
+                opt.value = hz;
+                opt.innerText = hz + " Hz";
+                hzEl.appendChild(opt);
+            });
+        }
+
+        function restoreValues(type, settings) {
+            if (!settings) return;
+
+            const resEl = document.getElementById(type + '-res');
+            if (settings.res && [...resEl.options].some(o => o.value === settings.res)) {
+                resEl.value = settings.res;
+            }
+
+            updateHzList(type + '-res');
+
+            const hzEl = document.getElementById(type + '-hz');
+            if (settings.hz) {
+                // Approximate matching or exact?
+                const options = [...hzEl.options];
+                const match = options.find(o => o.value == settings.hz);
+                if (match) {
+                    hzEl.value = settings.hz;
+                } else if (options.length > 0) {
+                    // Default to highest
+                    hzEl.value = options[0].value;
+                }
+            }
+
+            document.getElementById(type + '-bright').value = settings.bright;
+            updateVal(type + '-bright', type + '-bright-val');
+        }
+
+        function toggleBrightnessControls() {
+            const enabled = document.getElementById('enable-bright-toggle').checked;
+            const controls = document.querySelectorAll('.brightness-control');
+            controls.forEach(c => {
+                c.disabled = !enabled;
+                c.style.opacity = enabled ? "1" : "0.5";
+            });
+        }
+
+        async function saveConfig() {
+            const config = {
+                lang: document.getElementById('lang-select').value,
+                startup: document.getElementById('startup-toggle').checked,
+                notify: document.getElementById('notify-toggle').checked,
+                enable_brightness: document.getElementById('enable-bright-toggle').checked,
+                minimize_on_close: document.getElementById('minimize-toggle').checked, // NEW
+                ac_settings: {
+                    res: document.getElementById('ac-res').value,
+                    hz: parseInt(document.getElementById('ac-hz').value),
+                    bright: parseInt(document.getElementById('ac-bright').value)
+                },
+                bat_settings: {
+                    res: document.getElementById('bat-res').value,
+                    hz: parseInt(document.getElementById('bat-hz').value),
+                    bright: parseInt(document.getElementById('bat-bright').value)
+                }
+            };
+
+            await pywebview.api.save_config(config);
+
+            // Show a mini toast? for now console logging
+            console.log("Saved");
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,7 @@
+pywebview
+pystray
+Pillow
+screen_brightness_control
+plyer
+pywin32
+pyinstaller
